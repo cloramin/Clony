@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icon-192.png" width="88" alt="Clony app icon">
+  <img src="assets/images/icon-192.png" width="88" alt="Clony app icon">
 </p>
 
 <h1 align="center">Clony</h1>
@@ -47,6 +47,6 @@ After the web app finishes caching its first visit, the bundled games can reopen
 python -m http.server 8000
 ```
 
-Open [localhost:8000](http://localhost:8000). Run `python build_offline.py` from the project directory after editing the web files to regenerate the portable HTML.
+Open [localhost:8000](http://localhost:8000). Run `python tools/build_offline.py` from the project directory after editing the web files to regenerate the portable HTML.
 
 Third-party notices for [Vazirmatn](licenses/Vazirmatn-OFL.txt), [React](licenses/React-MIT.txt), and [Lucide](licenses/Lucide-ISC.txt).

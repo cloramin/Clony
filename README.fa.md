@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icon-192.png" width="88" alt="آیکن Clony">
+  <img src="assets/images/icon-192.png" width="88" alt="آیکن Clony">
 </p>
 
 <h1 align="center">Clony</h1>
@@ -52,7 +52,7 @@
 </ol>
 
 <h2>اجرای محلی</h2>
-<p>در پوشهٔ پروژه <code dir="ltr">python -m http.server 8000</code> را اجرا کن و <a href="http://localhost:8000">localhost:8000</a> را باز کن. پس از ویرایش فایل‌های وب، <code dir="ltr">python build_offline.py</code> نسخهٔ مستقل را دوباره می‌سازد.</p>
+<p>در پوشهٔ پروژه <code dir="ltr">python -m http.server 8000</code> را اجرا کن و <a href="http://localhost:8000">localhost:8000</a> را باز کن. پس از ویرایش فایل‌های وب، <code dir="ltr">python tools/build_offline.py</code> نسخهٔ مستقل را دوباره می‌سازد.</p>
 
 <p>مجوزهای <a href="licenses/Vazirmatn-OFL.txt">Vazirmatn</a>، <a href="licenses/React-MIT.txt">React</a> و <a href="licenses/Lucide-ISC.txt">Lucide</a> در پوشهٔ پروژه قرار دارند.</p>
 
