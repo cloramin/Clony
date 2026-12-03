@@ -1,0 +1,77 @@
+const CACHE = 'clony-v4-0-0-brand';
+const SHELL = [
+  "./",
+  "./index.html",
+  "./app.js",
+  "./upgrade.js",
+  "./icons.js",
+  "./charades.js",
+  "./wheel.js",
+  "./rollbit.js",
+  "./hub.js",
+  "./toolbar.js",
+  "./install.js",
+  "./clony.css",
+  "./wheel.css",
+  "./wheel-fonts.css",
+  "./rollbit.css",
+  "./toolbar.css",
+  "./uno-theme.css",
+  "./manifest.webmanifest",
+  "./five-logo.png",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./ptm-logo.png",
+  "./spy-logo.png",
+  "./uno-logo.png",
+  "./wheel-logo.png",
+  "./rollbit-logo.svg",
+  "./wheel-fonts/vazirmatn-arabic-400-normal-DMZFCm7K.woff2",
+  "./wheel-fonts/vazirmatn-arabic-500-normal-C_lbnnKa.woff2",
+  "./wheel-fonts/vazirmatn-arabic-600-normal-CPKvAnd1.woff2",
+  "./wheel-fonts/vazirmatn-arabic-700-normal-Dge_DOjm.woff2",
+  "./wheel-fonts/vazirmatn-arabic-800-normal-Bwnt96zj.woff2",
+  "./wheel-fonts/vazirmatn-arabic-900-normal-BVDx3pOU.woff2",
+  "./wheel-fonts/vazirmatn-latin-400-normal-BT_DHTc7.woff2",
+  "./wheel-fonts/vazirmatn-latin-500-normal-6zZzgpg4.woff2",
+  "./wheel-fonts/vazirmatn-latin-600-normal-D-zF-Oec.woff2",
+  "./wheel-fonts/vazirmatn-latin-700-normal-9BlbvDRV.woff2",
+  "./wheel-fonts/vazirmatn-latin-800-normal-e0EQwLmk.woff2",
+  "./wheel-fonts/vazirmatn-latin-900-normal-DUUbkNfs.woff2",
+  "./wheel-fonts/vazirmatn-latin-ext-400-normal-BdGhO0lm.woff2",
+  "./wheel-fonts/vazirmatn-latin-ext-500-normal-CgxvvVrG.woff2",
+  "./wheel-fonts/vazirmatn-latin-ext-600-normal-CyxCUfFz.woff2",
+  "./wheel-fonts/vazirmatn-latin-ext-700-normal-BfoXmNMx.woff2",
+  "./wheel-fonts/vazirmatn-latin-ext-800-normal-BzH3Tiwu.woff2",
+  "./wheel-fonts/vazirmatn-latin-ext-900-normal-DFoB6cWj.woff2",
+];
+const INDEX = new URL('./index.html', self.registration.scope).href;
+const ASSET_URLS = new Set(SHELL.map(file => new URL(file, self.registration.scope).href));
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(
+    keys.filter(key => key.startsWith('clony-v4-') && key !== CACHE).map(key => caches.delete(key))
+  )).then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+
+  if (request.mode === 'navigate') {
+    const url = new URL(request.url);
+    url.search = '';
+    if (!ASSET_URLS.has(url.href)) return;
+    event.respondWith(fetch(request).catch(async () => {
+      const cache = await caches.open(CACHE);
+      return (await cache.match(INDEX)) || Response.error();
+    }));
+    return;
+  }
+  if (!ASSET_URLS.has(request.url)) return;
+  event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(request)) || fetch(request)));
+});
