@@ -1,4 +1,4 @@
-const CACHE = 'clony-v4-0-0-brand';
+const CACHE = 'clony-v4-0-0-transparent-icons';
 const SHELL = [
   "./",
   "./index.html",
@@ -19,6 +19,7 @@ const SHELL = [
   "./uno-theme.css",
   "./manifest.webmanifest",
   "./five-logo.png",
+  "./icon-32.png",
   "./icon-192.png",
   "./icon-512.png",
   "./ptm-logo.png",
