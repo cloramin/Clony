@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/images/icon-192.png" width="88" alt="Clony app icon">
+  <img src="assets/icon-192.png" width="88" alt="Clony app icon">
 </p>
 
 <h1 align="center">Clony</h1>
@@ -15,7 +15,7 @@
 | **SPY** | Pass the device around, reveal one private role at a time, and find the spy. |
 | **UNO+** | Draw a black card to reveal a new challenge for your round. |
 | **Charades** | Act out a word, race the clock, and score with your team. |
-| **5 Seconds** | Hold to read the question, release to start the clock, and give three answers. |
+| **5 Seconds** | Read the question, tap start, and answer before the timer runs out. |
 | **Spin the Wheel** | Add names and let the wheel make the pick. |
 | **RollBit** | Roll dice, flip a coin, or play rock paper scissors. |
 
@@ -50,3 +50,7 @@ python -m http.server 8000
 Open [localhost:8000](http://localhost:8000). Run `python tools/build_offline.py` from the project directory after editing the web files to regenerate the portable HTML.
 
 Third-party notices for [Vazirmatn](licenses/Vazirmatn-OFL.txt), [React](licenses/React-MIT.txt), and [Lucide](licenses/Lucide-ISC.txt).
+
+## Automated tests
+
+Run `node --test tests/*.test.cjs` from the project directory (Node.js 18 or newer). These tests cover the shared game rules and hub routing; they do not replace browser and mobile visual testing.

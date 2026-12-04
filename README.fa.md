@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/images/icon-192.png" width="88" alt="آیکن Clony">
+  <img src="assets/icon-192.png" width="88" alt="آیکن Clony">
 </p>
 
 <h1 align="center">Clony</h1>
@@ -16,7 +16,7 @@
 <li><strong>SPY</strong> — هر بازیکن نقش خودش را خصوصی می‌بیند و جمع دنبال جاسوس می‌گردد.</li>
 <li><strong>UNO+</strong> — کارت مشکی بکش و چالش تازهٔ دور را رو کن.</li>
 <li><strong>پانتومیم</strong> — کلمه را اجرا کن و پیش از پایان زمان برای گروهت امتیاز بگیر.</li>
-<li><strong>۵ ثانیه</strong> — کارت را نگه دار، سؤال را بخوان و با رها کردن کارت شمارش را شروع کن.</li>
+<li><strong>۵ ثانیه</strong> — سؤال را بخوان، شروع را بزن و پیش از پایان زمان پاسخ بده.</li>
 <li><strong>گردونهٔ شانس</strong> — اسم‌ها را وارد کن تا گردونه یک نفر را انتخاب کند.</li>
 <li><strong>RollBit</strong> — تاس بریز، سکه بنداز یا سنگ کاغذ قیچی بازی کن.</li>
 </ul>
@@ -53,6 +53,9 @@
 
 <h2>اجرای محلی</h2>
 <p>در پوشهٔ پروژه <code dir="ltr">python -m http.server 8000</code> را اجرا کن و <a href="http://localhost:8000">localhost:8000</a> را باز کن. پس از ویرایش فایل‌های وب، <code dir="ltr">python tools/build_offline.py</code> نسخهٔ مستقل را دوباره می‌سازد.</p>
+
+<h2>آزمون‌های خودکار</h2>
+<p>برای اجرای آزمون‌ها در پوشهٔ پروژه <code dir="ltr">node --test tests/*.test.cjs</code> را با Node.js نسخهٔ ۱۸ یا جدیدتر اجرا کن. این آزمون‌ها قواعد بازی و انتخاب بازی را بررسی می‌کنند و جای بررسی ظاهری در مرورگر و موبایل را نمی‌گیرند.</p>
 
 <p>مجوزهای <a href="licenses/Vazirmatn-OFL.txt">Vazirmatn</a>، <a href="licenses/React-MIT.txt">React</a> و <a href="licenses/Lucide-ISC.txt">Lucide</a> در پوشهٔ پروژه قرار دارند.</p>
 

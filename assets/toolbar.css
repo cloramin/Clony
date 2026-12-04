@@ -1,0 +1,13 @@
+main.app > header .actions { flex-wrap:wrap!important; justify-content:flex-end; gap:6px; min-width:0; }
+main.app > header .actions > .btn, #gameToolbar > .btn { flex:0 0 auto; }
+#gameToolbar { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; min-width:0; }
+#gameToolbar[hidden] { display:none; }
+#gameToolbar > .btn { display:inline-flex; align-items:center; justify-content:center; gap:4px; min-height:36px; padding:6px 9px; }
+#gameToolbar > .btn[aria-pressed="true"] { border-color:var(--red); background:#ff4f5e20; }
+#gameToolbar > .btn:disabled { opacity:.5; cursor:default; }
+#gameToolbar svg { flex:none; }
+#fiveAdmin, #pantManage { display:none; }
+@media(max-width:520px) {
+  main.app > header > .actions { flex:1 1 100%; justify-content:flex-start; }
+  #gameToolbar { justify-content:flex-start; }
+}

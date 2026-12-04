@@ -3,7 +3,7 @@ from base64 import b64encode
 from pathlib import Path
 import re
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parent.parent
 MIME = {".png": "image/png", ".svg": "image/svg+xml", ".css": "text/css",
         ".woff": "font/woff", ".woff2": "font/woff2"}
 
@@ -19,10 +19,9 @@ def inline_assets(source):
                   lambda match: data_url(match[1]), source)
 
 def inline_style(match):
-    stylesheet = Path(match[1])
-    css = read(stylesheet)
+    css = read(match[1])
     css = re.sub(r"url\(['\x22]?\./([^)'\x22]+\.woff2?)['\x22]?\)",
-                 lambda font: f"url({data_url(stylesheet.parent / font[1])})", css)
+                 lambda font: f"url({data_url(str(Path(match[1]).parent / font[1]).replace(chr(92), chr(47)))})", css)
     return f"<style>\n{css}\n</style>"
 
 def inline_script(match):
