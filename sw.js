@@ -1,4 +1,4 @@
-const CACHE = 'clony-v4-0-33-release';
+const CACHE = 'clony-v4-0-35-release';
 const SHELL = [
   "./",
   "./index.html",
@@ -10,6 +10,8 @@ const SHELL = [
   "./assets/charades.js",
   "./assets/wheel.js",
   "./assets/rollbit.js",
+  "./assets/imposter-questions.js",
+  "./assets/imposter.js",
   "./assets/hub.js",
   "./assets/toolbar.js",
   "./assets/install.js",
@@ -25,6 +27,7 @@ const SHELL = [
   "./assets/icon-512.png",
   "./assets/ptm-logo.png",
   "./assets/spy-logo.png",
+  "./assets/imposter-logo.png",
   "./assets/uno-logo.png",
   "./assets/wheel-logo.png",
   "./assets/rollbit-logo.svg",

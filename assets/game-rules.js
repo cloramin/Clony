@@ -29,6 +29,12 @@
   function defaultPlayers(names, count, makeDefault) {
     return Array.from({length: count}, (_, i) => names[i] || makeDefault(i));
   }
+  function dealImposter(count, random = Math.random) {
+    return {
+      oddPlayer: Math.floor(random() * count),
+      mainTopic: Math.floor(random() * 2)
+    };
+  }
   function skipQuestion(game, player, usedQuestions) {
     if (!game.skipLeft || !game.pool.some(question => !usedQuestions.has(question))) return false;
     game.skipLeft = 0;
@@ -38,5 +44,5 @@
   function wheelStage(mode, remaining) {
     return mode === 'eliminate' && remaining === 2 ? 'final-spin' : 'regular';
   }
-  return {nextOrder, prepareRound, nextPlayer, remainingTime, defaultPlayers, skipQuestion, wheelStage};
+  return {nextOrder, prepareRound, nextPlayer, remainingTime, defaultPlayers, dealImposter, skipQuestion, wheelStage};
 });

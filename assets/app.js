@@ -930,6 +930,9 @@ async function fetchRentry(){
  const m=url.match(/^https?:\/\/(?:www\.)?rentry\.co\/([A-Za-z0-9_-]+)\/?$/i);
  if(!m){setStatus(lang==='en'?'Enter a valid Rentry URL.':'آدرس معتبر Rentry وارد کنید.','error');return}
  const slug=m[1],button=$('readRentryBtn'),oldLabel=button.textContent;
+ const bankBeforeRead=bank;
+ if(button.disabled)return;
+ const isCurrentRead=()=>bank===bankBeforeRead&&!$('adminView').classList.contains('hidden')&&$('rentryUrl').value.trim()===url;
  button.disabled=true;button.textContent=lang==='en'?'Reading…':'در حال خواندن…';
  setStatus(lang==='en'?'Connecting to Rentry…':'در حال اتصال به Rentry…');
  let content='',lastError='';
@@ -959,13 +962,16 @@ async function fetchRentry(){
   return /<html|<article|<div/i.test(text)?extractRentryFromHtml(text):normalizeRentryText(text);
  });
  for(let i=0;i<attempts.length;i++){
+  if(!isCurrentRead())break;
   try{
    const result=await attempts[i]();
+   if(!isCurrentRead())break;
    if(result&&result.trim()&&totalWords(parseBank(result))){content=result;break;}
    lastError='The response did not contain recognized categorized words';
   }catch(error){lastError=error&&error.message?error.message:String(error);}
  }
  button.disabled=false;button.textContent=oldLabel;
+ if(!isCurrentRead())return;
  if(!content.trim()){
   setStatus((lang==='en'
    ?'Rentry could not be read. Check the internet connection or try again; TXT/JSON import remains available. '
@@ -1134,8 +1140,10 @@ $('previewPasteBtn').onclick=()=>{const b=parseBank($('pasteText').value);if(!to
 $('applyPasteBtn').onclick=()=>{const b=parseBank($('pasteText').value);if(!totalWords(b)&&!parsedSecretRules){setStatus(tr('empty'),'error');return}if(!validateBankImport(b)||!confirm(tr('confirmReplace')))return;bank=b;if(parsedSecretRules)applyImportedSecretRules(parsedSecretRules);saveBank();renderBank();preview(b);setStatus(tr('applied'),'success')};
 $('importFileBtn').onclick=()=>{
  const file=$('fileInput').files && $('fileInput').files[0];if(!file){setStatus(tr('fileError'),'error');return}
+ const bankBeforeRead=bank;
  const reader=new FileReader();
  reader.onload=()=>{
+  if(bank!==bankBeforeRead||$('adminView').classList.contains('hidden'))return;
   try{
    const raw=String(reader.result||'');let b,importedRules=null;
    if(file.name.toLowerCase().endsWith('.json')){

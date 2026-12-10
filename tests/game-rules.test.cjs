@@ -57,15 +57,24 @@ test('wheel decides a winner only for the last two in elimination mode', () => {
   assert.equal(rules.wheelStage('select',2),'regular');
 });
 
+test('Imposter can deal the different card to any seat and use either setting for the group', () => {
+  for (let oddPlayer=0;oddPlayer<4;oddPlayer++) {
+    for (const mainTopic of [0,1]) {
+      const rolls=[(oddPlayer+.5)/4,(mainTopic+.5)/2];
+      assert.deepEqual(rules.dealImposter(4,()=>rolls.shift()),{oddPlayer,mainTopic});
+    }
+  }
+});
+
 test('hub opens only the selected game, independently of previous mode', () => {
   const source=fs.readFileSync(path.join(__dirname,'..','assets','hub.js'),'utf8');
   const begin=source.indexOf('function openHubGame(id){');
   const end=source.indexOf('\nconst gameAdmin=',begin);
   assert.ok(begin>=0 && end>begin);
-  for (const [id, expected] of [['spy','setupView'],['five','fiveView'],['pant','pantView'],['wheel','wheelView'],['uno','unoView'],['rollbit','rollBitView']]) {
+  for (const [id, expected] of [['spy','setupView'],['imposter','imposterView'],['five','fiveView'],['pant','pantView'],['wheel','wheelView'],['uno','unoView'],['rollbit','rollBitView']]) {
     const seen=[]; const fields={rentryUrl:{value:''}};
     const ctx={gameMode:'pant',bank:null,spyBank:{},fiveBank:{},pantBank:{},spyUrl:'spy',fiveUrl:'five',pantUrl:'pant',fiveGame:{},pantGame:{},adminWorking:false,pantAdmin:false,lang:'fa',rollBitView:{},syncRollBit:null,
-      $:id=>fields[id]||{},syncSpyNames(){},renderBank(){},showView:x=>seen.push(x),fiveSetup:()=>seen.push('fiveView'),pantSetup:()=>seen.push('pantView'),mountWheel(){},mountUno(){},mountClonyRollBit(){}};
+      imposter:{open:()=>seen.push('imposterView')},$:id=>fields[id]||{},syncSpyNames(){},renderBank(){},showView:x=>seen.push(x),fiveSetup:()=>seen.push('fiveView'),pantSetup:()=>seen.push('pantView'),mountWheel(){},mountUno(){},mountClonyRollBit(){}};
     vm.createContext(ctx);vm.runInContext(source.slice(begin,end),ctx);ctx.openHubGame(id);
     assert.deepEqual(seen,[expected],id);
   }

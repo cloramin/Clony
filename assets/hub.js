@@ -42,7 +42,7 @@ const bankMore=document.querySelector('.bank-more');
 const rentryField=$('rentryUrl').closest('.field');
 const rentryActions=$('readRentryBtn').closest('.actions');
 const bankMoreSummary=bankMore.querySelector('summary span');
-const hubShowView=showView;showView=function(id){if(id==='adminView'){bankMore.open=false;bankMore.before(rentryField,rentryActions,$('bankStatus'));}hub.classList.toggle('hidden',id!=='gameHub');settingsView.classList.toggle('hidden',id!=='settingsView');unoView.classList.toggle('hidden',id!=='unoView');wheelView.classList.toggle('hidden',id!=='wheelView');rollBitView.classList.toggle('hidden',id!=='rollBitView');$('rollBitSettingsBtn').classList.toggle('hidden',id!=='rollBitView');hubShowView(id);const brand=document.querySelector('header .brand strong');brand.textContent=id==='unoView'?'UNO+':id==='wheelView'?'Spin the Wheel':id==='rollBitView'?'RollBit':'Clony';brand.dir='ltr';$('fiveModeBtn').classList.add('hidden');pantButton.classList.add('hidden');home.classList.toggle('hidden',id==='gameHub');if(id==='gameHub')$('adminAccessBtn').classList.remove('hidden');};
+const hubShowView=showView;showView=function(id){if(id==='adminView'){bankMore.open=false;bankMore.before(rentryField,rentryActions,$('bankStatus'));}hub.classList.toggle('hidden',id!=='gameHub');settingsView.classList.toggle('hidden',id!=='settingsView');unoView.classList.toggle('hidden',id!=='unoView');wheelView.classList.toggle('hidden',id!=='wheelView');rollBitView.classList.toggle('hidden',id!=='rollBitView');imposter.view.classList.toggle('hidden',id!==imposter.view.id);$('rollBitSettingsBtn').classList.toggle('hidden',id!=='rollBitView');hubShowView(id);const brand=document.querySelector('header .brand strong');brand.textContent=id==='unoView'?'UNO+':id==='wheelView'?'Spin the Wheel':id==='rollBitView'?'RollBit':id===imposter.view.id?'Imposter':'Clony';brand.dir='ltr';$('fiveModeBtn').classList.add('hidden');pantButton.classList.add('hidden');home.classList.toggle('hidden',id==='gameHub');if(id==='gameHub'||id===imposter.view.id&&imposter.setupVisible())$('adminAccessBtn').classList.remove('hidden');};
 function renderHub(){
   settingsTitle.textContent=say('تنظیمات','Settings');
   bankMoreSummary.textContent=say('نمایش بیشتر · مدیریت بانک','Show more · manage bank');
@@ -52,6 +52,7 @@ function renderHub(){
   hub.replaceChildren(grid);
   const items=[
     ['spy','SPY','./assets/spy-logo.png'],
+    ['imposter','Imposter',imposter.logo],
     ['uno','UNO+','./assets/uno-logo.png'],
     ['pant',say('پانتومیم','Charades'),'./assets/ptm-logo.png'],
     ['five',say('۵ ثانیه','5 Seconds'),'./assets/five-logo.png'],
@@ -79,6 +80,7 @@ function renderHub(){
 }
 function openHubGame(id){
  if(id==='spy'){gameMode='spy';bank=spyBank;$('rentryUrl').value=spyUrl;syncSpyNames();showView('setupView');renderBank();}
+ else if(id==='imposter'){gameMode='imposter';imposter.open();}
  else if(id==='five'){gameMode='five';bank=fiveBank;$('rentryUrl').value=fiveUrl;fiveGame=null;adminWorking=false;fiveSetup();}
  else if(id==='pant'){gameMode='pant';bank=pantBank;$('rentryUrl').value=pantUrl;pantGame=null;pantAdmin=false;pantSetup();}
  else if(id==='wheel'){showView('wheelView');mountWheel();}
@@ -88,17 +90,19 @@ function openHubGame(id){
 const gameAdmin=$('adminAccessBtn').onclick;
 $('adminAccessBtn').onclick=()=>{
   if (!hub.classList.contains('hidden')) showView('settingsView');
+  else if(gameMode==='imposter')imposter.openAdmin();
   else gameAdmin();
 };
 home.onclick=()=>{
- if((game||fiveGame&&!fiveGame.finished||pantGame&&!pantGame.finished)&&!confirm(say('بازی جاری متوقف شود و به خانه برگردیم؟','Stop the current game and return home?')))return;
+ if((game||fiveGame&&!fiveGame.finished||pantGame&&!pantGame.finished||imposter.active())&&!confirm(say('بازی جاری متوقف شود و به خانه برگردیم؟','Stop the current game and return home?')))return;
  clearInterval(fiveTick);clearInterval(pantTick);clearInterval(cardTicker);stopGameTimer();
  if(gameMode==='five'&&adminWorking){fiveBank=bank;fiveUrl=$('rentryUrl').value;}
  if(gameMode==='pant'&&pantAdmin){pantBank=bank;pantUrl=$('rentryUrl').value;}
+ if(gameMode==='imposter')imposter.close();
  game=null;fiveGame=null;pantGame=null;adminWorking=false;pantAdmin=false;showView('gameHub');
 };
-const hubBack=$('backToGameBtn').onclick;$('backToGameBtn').onclick=()=>{hubBack();if(!$('setupView').classList.contains('hidden'))showView('gameHub')};
-const hubLanguage=applyLanguage;applyLanguage=function(){hubLanguage();bankMoreSummary.textContent=say('نمایش بیشتر · مدیریت بانک','Show more · manage bank');renderHub();syncRollBit?.(lang)};renderHub();showView('gameHub');$('setupView').removeAttribute('hidden');$('setupView').removeAttribute('data-startup-hidden');
+const hubBack=$('backToGameBtn').onclick;$('backToGameBtn').onclick=()=>{if(gameMode==='imposter'){imposter.open();return;}hubBack();if(!$('setupView').classList.contains('hidden'))showView('gameHub')};
+const hubLanguage=applyLanguage;applyLanguage=function(){hubLanguage();bankMoreSummary.textContent=say('نمایش بیشتر · مدیریت بانک','Show more · manage bank');renderHub();syncRollBit?.(lang);if(!imposter.view.classList.contains('hidden'))imposter.render();else if(gameMode==='imposter'&&!$('adminView').classList.contains('hidden'))imposter.localizeAdmin();};renderHub();showView('gameHub');$('setupView').removeAttribute('hidden');$('setupView').removeAttribute('data-startup-hidden');
 
 function mountUnoCardPreferences(root,container){
   const panel=document.createElement('section');

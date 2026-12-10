@@ -1,7 +1,7 @@
 {
   "name": "Clony",
   "short_name": "Clony",
-  "description": "Six party games in one app",
+  "description": "Seven party games in one app",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

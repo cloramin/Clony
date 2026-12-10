@@ -153,6 +153,7 @@ input:not([type=checkbox],[type=range],[type=color]), textarea, select {
   box-shadow: 0 6px 18px #131c3220;
   transition: transform 160ms ease, border-color 160ms ease;
 }
+.game-tile[data-game=imposter] { --art-color: #f39499; }
 .game-tile[data-game=uno] { --art-color: #b6a4ff; }
 .game-tile[data-game=pant] { --art-color: #79c7c1; }
 .game-tile[data-game=five] { --art-color: #e8a6e0; }
@@ -480,3 +481,15 @@ main.app > header:not([data-view=gameHub]) #installClony { display: none; }
 .five-category-dialog::backdrop{background:rgb(0 0 0 / 55%)}
 .five-category-dialog h2{text-align:right}
 .five-category-dialog .actions{justify-content:flex-start;margin-block-end:0}
+
+.imposter-heading{display:flex;align-items:center;gap:14px}
+.imposter-heading h1{margin:0}
+.imposter-heading img{width:clamp(54px,12vw,76px);height:auto}
+#imposterView [hidden]{display:none}
+#imposterCard.flipped{cursor:default}
+#imposterCard .imposter-card-face{background:var(--spy-stage);border-color:var(--danger-line)}
+#imposterQuestion{font-size:clamp(17px,4vw,25px);line-height:1.55}
+.imposter-topic strong,.imposter-result>strong{display:block;font-size:1.25em}
+.imposter-result{background:var(--spy-stage);border-color:var(--danger-line)}
+.imposter-result p{margin-block:4px 0}
+.imposter-timer{text-align:center;margin-block:14px}
