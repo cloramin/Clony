@@ -80,20 +80,56 @@ test('offline bundle and service worker include the rules without obsolete overr
   assert.equal(fs.existsSync(path.join(root,'session-fixes.js')),false);
 });
 
+test('five-second setup uses the four built-in categories when a legacy bank is saved', () => {
+  const source=fs.readFileSync(path.join(__dirname,'..','assets','upgrade.js'),'utf8');
+  const begin=source.indexOf('const fiveSample=');
+  const end=source.indexOf('\nlet spyBank=',begin);
+  const builtIn={Popular:['general'],Extreme:['hard'],Couples:['couples'],Spicy:['spicy']};
+  const legacy={'غذا و خوراکی':['food'],'قرار و رابطه':['dating']};
+  let saved=JSON.stringify(legacy);
+  const errors=[];
+  const context={
+    clonyFiveQuestions:builtIn,gameMode:'five',validateBankImport:null,
+    safeStorageGet:()=>saved,structuredClone,say:(fa,en)=>en,setStatus:(message,type)=>errors.push(type)
+  };
+  vm.createContext(context);
+  vm.runInContext(source.slice(begin,end),context);
+  assert.deepEqual(context.loadFiveQuestionBank(),builtIn);
+  assert.equal(saved,JSON.stringify(legacy));
+  assert.equal(context.validateBankImport(legacy),false);
+  assert.deepEqual(errors,['error']);
+  const custom={...builtIn,Popular:['custom']};
+  assert.equal(context.validateBankImport(custom),true);
+  saved=JSON.stringify(custom);
+  assert.equal(context.loadFiveQuestionBank().Popular[0],'custom');
+  context.gameMode='spy';
+  assert.equal(context.validateBankImport(legacy),true);
+});
+
 test('five-second turn starts, pauses, resumes and records a score through its handlers', () => {
   const source=fs.readFileSync(path.join(__dirname,'..','assets','upgrade.js'),'utf8');
   const begin=source.indexOf('function fiveTurn(replacement=false){');
   const end=source.indexOf('\nfunction fiveResults()',begin);
   assert.ok(begin>=0 && end>begin);
   const elements={}; let now=0, interval=null, timerId=0;
-  function element(){return {textContent:'',disabled:false,style:{setProperty(){}},classList:{add(){},remove(){}},offsetWidth:10};}
+  function element(){
+    const classes=new Set();
+    return {textContent:'',disabled:false,style:{setProperty(){}},classList:{
+      add:(...names)=>names.forEach(name=>classes.add(name)),
+      remove:(...names)=>names.forEach(name=>classes.delete(name)),
+      contains:name=>classes.has(name)
+    },offsetWidth:10};
+  }
   const stage=element();
   const view={querySelector:()=>stage,set innerHTML(value){
     for (const key of Object.keys(elements)) delete elements[key];
     for (const match of value.matchAll(/id="([^"]+)"([^>]*)/g)) {const el=element();el.disabled=/\bdisabled\b/.test(match[2]);elements[match[1]]=el;}
   }};
-  const game={names:['A','B'],rounds:1,turn:0,order:[],seconds:5,scores:[0,0],pool:['one','two'],skipLeft:1};
+  const game={names:['A','B'],rounds:1,turn:0,order:[],scores:[0,0],pool:['one'],skipLeft:1};
   const context={fiveGame:game,fiveTick:null,fiveView:view,fiveUsedQuestions:new Set(),ClonyRules:rules,
+    fiveBank:{Popular:['one'],Spicy:['two']},fiveCategorySelection:['Popular'],fiveTiming:{normal:5,special:7},
+    fiveSpecialCategory:name=>name==='Spicy',
+    openFiveCategories(){context.fiveCategorySelection=['Spicy'];game.pool=['two'];},
     performance:{now:()=>now}, setInterval:fn=>{interval=fn;return ++timerId},clearInterval:()=>{interval=null},
     $:id=>elements[id]||null,say:(fa,en)=>en,lang:'en',safeStorageGet:()=>null,
     fiveQuestionFontSize:()=> '20px',fiveText:q=>q,escapeHtml:x=>x,formatFiveSeconds:n=>String(n),
@@ -101,10 +137,12 @@ test('five-second turn starts, pauses, resumes and records a score through its h
   vm.createContext(context);vm.runInContext(source.slice(begin,end),context);context.fiveTurn();
   assert.equal(elements.fiveCorrect.disabled,true);
   elements.fiveGo.onclick();assert.equal(elements.fiveGo.textContent,'Pause');
-  now=1200;interval();elements.fiveGo.onclick();assert.equal(elements.fiveGo.textContent,'Resume');
+  now=1200;interval();elements.fiveChangeCategories.onclick();assert.equal(elements.fiveGo.textContent,'Resume');
+  assert.equal(game.question,'one');
   assert.match(elements.fiveNote.textContent,/3\.8 seconds remaining/);
   now=20000;elements.fiveGo.onclick();assert.equal(elements.fiveGo.textContent,'Pause');
   now=23000;interval();assert.equal(elements.fiveCorrect.disabled,true);
   now=23800;interval();assert.equal(elements.fiveCorrect.disabled,false);
   const current=game.order[0];elements.fiveCorrect.onclick();assert.equal(game.scores[current],1);assert.equal(game.turn,1);
+  assert.equal(game.question,'two');elements.fiveGo.onclick();assert.equal(elements.fiveTime.textContent,7);
 });

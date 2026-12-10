@@ -908,6 +908,7 @@ function normalizeImported(value){
  throw new Error('Invalid format');
 }
 function totalWords(b){return Object.values(b).reduce((n,a)=>n+a.length,0)}
+let validateBankImport=()=>true;
 function saveBank(){safeStorageSet('spyspy2_word_bank_v2',JSON.stringify(bank));safeStorageSet('spyspy2_secret_rules_v1',JSON.stringify(secretRulesFa));safeStorageSet('spyspy2_rentry_url',$('rentryUrl').value.trim())}
 function renderBank(){
  const cats=Object.entries(bank).filter(([,v])=>v.length);
@@ -977,6 +978,7 @@ async function fetchRentry(){
  if(!totalWords(parsed)&&!importedRules){
   setStatus(lang==='en'?'The page was reached, but no words or secret rules were recognized.':'صفحه دریافت شد، اما کلمه یا قانون مخفی قابل تشخیصی پیدا نشد.','error');return;
  }
+ if(!validateBankImport(parsed))return;
  preview(parsed);
  const count=totalWords(parsed),ruleCount=importedRules?importedRules.length:0;
  if(!confirm(lang==='en'
@@ -1128,8 +1130,8 @@ document.querySelectorAll('[data-tab]').forEach(btn=>btn.onclick=()=>{
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b===btn));
  ['paste','file','json'].forEach(k=>$(`${k}Panel`).classList.toggle('hidden',k!==btn.dataset.tab));
 });
-$('previewPasteBtn').onclick=()=>{const b=parseBank($('pasteText').value);if(!totalWords(b)){setStatus(tr('empty'),'error');return}preview(b)};
-$('applyPasteBtn').onclick=()=>{const b=parseBank($('pasteText').value);if(!totalWords(b)&&!parsedSecretRules){setStatus(tr('empty'),'error');return}if(!confirm(tr('confirmReplace')))return;bank=b;if(parsedSecretRules)applyImportedSecretRules(parsedSecretRules);saveBank();renderBank();preview(b);setStatus(tr('applied'),'success')};
+$('previewPasteBtn').onclick=()=>{const b=parseBank($('pasteText').value);if(!totalWords(b)){setStatus(tr('empty'),'error');return}if(validateBankImport(b))preview(b)};
+$('applyPasteBtn').onclick=()=>{const b=parseBank($('pasteText').value);if(!totalWords(b)&&!parsedSecretRules){setStatus(tr('empty'),'error');return}if(!validateBankImport(b)||!confirm(tr('confirmReplace')))return;bank=b;if(parsedSecretRules)applyImportedSecretRules(parsedSecretRules);saveBank();renderBank();preview(b);setStatus(tr('applied'),'success')};
 $('importFileBtn').onclick=()=>{
  const file=$('fileInput').files && $('fileInput').files[0];if(!file){setStatus(tr('fileError'),'error');return}
  const reader=new FileReader();
@@ -1142,6 +1144,7 @@ $('importFileBtn').onclick=()=>{
     importedRules=data.secretRules||data.hiddenRules||null;parsedSecretRules=Array.isArray(importedRules)?importedRules:null;
    }else b=parseBank(raw);
    if(!totalWords(b)&&!parsedSecretRules&&!importedRules)throw new Error('empty');
+   if(!validateBankImport(b))return;
    preview(b);if(!confirm(tr('confirmReplace')))return;
    bank=b;if(importedRules)applyImportedSecretRules(importedRules);else if(parsedSecretRules)applyImportedSecretRules(parsedSecretRules);
    saveBank();renderBank();setStatus(tr('applied'),'success');

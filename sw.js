@@ -1,9 +1,10 @@
-const CACHE = 'clony-v4-0-27-release';
+const CACHE = 'clony-v4-0-33-release';
 const SHELL = [
   "./",
   "./index.html",
   "./assets/game-rules.js",
   "./assets/app.js",
+  "./assets/five-questions.js",
   "./assets/upgrade.js",
   "./assets/icons.js",
   "./assets/charades.js",

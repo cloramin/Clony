@@ -457,3 +457,26 @@ main.app > header:not([data-view=gameHub]) #installClony { display: none; }
 .bank-more{margin:18px 0;border:1px solid var(--line);border-radius:16px;background:var(--panel2);padding:0 14px}.bank-more summary{cursor:pointer;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:800;list-style:none}.bank-more summary::-webkit-details-marker{display:none}.bank-more summary::after{content:'⌄';font-size:22px;color:var(--muted);transition:transform .2s}.bank-more[open] summary::after{transform:rotate(180deg)}.bank-more[open]{padding-bottom:14px}.bank-more summary:focus-visible{outline:2px solid var(--red);outline-offset:3px;border-radius:8px}
 
 .five-preview-caption{color:var(--muted);font-size:12px;margin:16px 0 8px}.five-font-preview.five-question{width:100%;margin:0;cursor:default;text-align:center;min-height:175px;padding:25px;line-height:1.75;font-weight:800}#fiveFontValue{display:inline-block;margin-inline-start:8px;color:var(--red);font-weight:800;font-variant-numeric:tabular-nums}@media(max-width:380px){.five-font-preview.five-question{min-height:150px;padding:20px}}
+
+.five-category-field{min-inline-size:0;margin:16px 0;padding:0;border:0}
+.five-category-field legend{margin-block-end:8px;padding:0;font-weight:800}
+.five-category-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:left}
+.five-category-choice{
+  display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:8px 10px;
+  border:1px solid var(--line);border-radius:12px;background:var(--panel2);cursor:pointer
+}
+.five-category-choice:has(input:checked){border-color:var(--red)}
+.five-category-choice input[type="checkbox"]{
+  width:18px;height:18px;min-height:0;flex:0 0 18px;margin:0;accent-color:var(--red)
+}
+.five-category-choice span{overflow-wrap:anywhere}
+.five-stage-top:has(.five-category-button){justify-content:space-between}
+.five-stage-top .five-category-button{min-height:44px;padding:6px 12px;font-size:12px}
+.five-category-dialog{
+  box-sizing:border-box;width:min(400px,calc(100% - 24px));max-height:calc(100% - 24px);
+  overflow:auto;padding:20px;border:1px solid var(--line);border-radius:18px;
+  background:var(--panel2);color:var(--text);text-align:left
+}
+.five-category-dialog::backdrop{background:rgb(0 0 0 / 55%)}
+.five-category-dialog h2{text-align:right}
+.five-category-dialog .actions{justify-content:flex-start;margin-block-end:0}

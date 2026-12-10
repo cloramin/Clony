@@ -35,15 +35,83 @@ $('secretCard').tabIndex=0;$('secretCard').setAttribute('role','button');$('secr
 $('secretCard').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();actOnRole()}};
 startGameTimer=function(minutes){stopGameTimer();const panel=$('gameTimerPanel');if(!minutes){panel.classList.add('hidden');return}panel.classList.remove('hidden');panel.innerHTML='<div>'+tr('timerRemaining')+'</div><div class="timer-ring" id="mainRing"><div id="timerDisplay"></div></div>';const total=minutes*60000,end=Date.now()+total;const tick=()=>{const left=Math.max(0,end-Date.now()),seconds=Math.ceil(left/1000);$('timerDisplay').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');$('mainRing').style.setProperty('--progress',100*left/total+'%');if(!left)stopGameTimer()};tick();timerInterval=setInterval(tick,100)};
 let gameMode='spy',fiveGame=null,fiveTick=null,adminWorking=false;
-const fiveSample={'عمومی / General':['سه حیوان نام ببر / Name three animals','سه میوه نام ببر / Name three fruits','سه کشور نام ببر / Name three countries','سه ورزش نام ببر / Name three sports','سه چیز قرمز نام ببر / Name three red things','سه شغل نام ببر / Name three jobs','سه وسیله آشپزخانه نام ببر / Name three kitchen utensils','سه شهر نام ببر / Name three cities']};
-let spyBank=bank,spyUrl=$('rentryUrl').value,fiveUrl=safeStorageGet('spy_5sr_url')||'https://rentry.co/5s-rule',fiveBank;
-try{fiveBank=JSON.parse(safeStorageGet('spy_5sr_bank'))||structuredClone(fiveSample)}catch{fiveBank=structuredClone(fiveSample)}
+const fiveSample=clonyFiveQuestions;
+const fiveCategories=['Popular','Extreme','Couples','Spicy'];
+function isFiveQuestionBank(candidate){
+ return candidate!==null&&typeof candidate==='object'&&Object.keys(candidate).length===fiveCategories.length
+  &&fiveCategories.every(key=>Object.hasOwn(candidate,key)&&Array.isArray(candidate[key])
+   &&candidate[key].length&&candidate[key].every(question=>typeof question==='string'&&question.trim()));
+}
+function loadFiveQuestionBank(){
+ try{
+  const saved=JSON.parse(safeStorageGet('spy_5sr_bank'));
+  if(isFiveQuestionBank(saved))return saved;
+ }catch{}
+ return structuredClone(fiveSample);
+}
+validateBankImport=candidate=>{
+ if(gameMode!=='five'||isFiveQuestionBank(candidate))return true;
+ setStatus(say(
+  'بانک بازی ۵ ثانیه‌ای باید چهار بخش Popular، Extreme، Couples و Spicy داشته باشه و هر بخش حداقل یک سؤال داشته باشه.',
+  'The 5 Seconds bank needs four sections: Popular, Extreme, Couples and Spicy, each with at least one question.'
+ ),'error');
+ return false;
+};
+let spyBank=bank,spyUrl=$('rentryUrl').value,fiveUrl=safeStorageGet('spy_5sr_url')||'https://rentry.co/5s-rule',fiveBank=loadFiveQuestionBank();
 const fiveView=document.createElement('section');fiveView.id='fiveView';fiveView.className='panel hidden';$('setupView').before(fiveView);
 const baseShowView=showView;
-showView=function(id){fiveView.classList.toggle('hidden',id!=='fiveView');baseShowView(id);fiveTimingPanel.classList.toggle('hidden',id!=='adminView'||gameMode!=='five');if(id==='fiveView')$('adminAccessBtn').classList.remove('hidden')};
+showView=function(id){fiveView.classList.toggle('hidden',id!=='fiveView');baseShowView(id);fiveTimingPanel.classList.toggle('hidden',id!=='adminView'||gameMode!=='five');if(id==='adminView')syncFiveBankResetLabel();if(id==='fiveView')$('adminAccessBtn').classList.remove('hidden')};
 const baseSaveBank=saveBank;
 saveBank=function(){if(gameMode==='five'){fiveBank=bank;fiveUrl=$('rentryUrl').value.trim();safeStorageSet('spy_5sr_bank',JSON.stringify(fiveBank));safeStorageSet('spy_5sr_url',fiveUrl)}else{baseSaveBank();spyBank=bank;spyUrl=$('rentryUrl').value.trim()}};
-function fiveText(text){const parts=text.split(' / ');return parts.length===2?(lang==='fa'?parts[0]:parts[1]):text}
+function fiveText(text){
+ const parts=text.split(' / ');
+ const question=parts.length===2?(lang==='fa'?parts[0]:parts[1]):text;
+ return question.replace(/^[3۳٣](?=\s+\p{Script=Arabic})/u,'سه');
+}
+let fiveCategorySelection=[];
+function fiveCategoryChoices(selected){
+ return fiveCategories.map(key=>`<label class="five-category-choice">
+  <input type="checkbox" value="${escapeHtml(key)}" ${selected.includes(key)?'checked':''}>
+  <span>${key}</span>
+ </label>`).join('');
+}
+function checkedFiveCategories(container){
+ return Array.from(container.querySelectorAll('input:checked'),input=>input.value);
+}
+function fiveQuestionPool(categories){
+ return [...new Set(categories.flatMap(key=>fiveBank[key]))];
+}
+function openFiveCategories(onApply){
+ const game=fiveGame;
+ const dialog=document.createElement('dialog');
+ dialog.className='five-category-dialog';
+ dialog.dir='ltr';
+ dialog.setAttribute('aria-labelledby','fiveCategoryTitle');
+ dialog.innerHTML=`<form method="dialog">
+  <h2 id="fiveCategoryTitle" dir="auto">${say('دسته‌های سؤال','Question categories')}</h2>
+  <p dir="auto">${say('انتخابت از سؤال بعدی اعمال می‌شه.','Your selection applies from the next question.')}</p>
+  <div class="five-category-options" dir="ltr" lang="en">${fiveCategoryChoices(fiveCategorySelection)}</div>
+  <div class="actions">
+   <button class="btn primary" value="apply">${say('اعمال','Apply')}</button>
+   <button class="btn ghost" type="button">${say('انصراف','Cancel')}</button>
+  </div>
+ </form>`;
+ const form=dialog.querySelector('form');
+ const apply=form.querySelector('[value="apply"]');
+ form.onchange=()=>{apply.disabled=!checkedFiveCategories(form).length};
+ form.onchange();
+ form.querySelector('[type="button"]').onclick=()=>dialog.close();
+ dialog.addEventListener('close',()=>{
+  const categories=checkedFiveCategories(form);
+  dialog.remove();
+  if(dialog.returnValue!=='apply'||!categories.length||fiveGame!==game||game.finished)return;
+  fiveCategorySelection=categories;
+  game.pool=fiveQuestionPool(categories);
+  onApply?.();
+ },{once:true});
+ fiveView.append(dialog);
+ dialog.showModal();
+}
 const fiveTimingDefaults={normal:5,special:7};
 const fiveTiming={...fiveTimingDefaults};
 const fiveTimingPanel=document.createElement('section');
@@ -84,20 +152,41 @@ function formatFiveSeconds(seconds){
 }
 function fiveSetup(){
  clearInterval(fiveTick);showView('fiveView');
+ if(!fiveCategorySelection.length)fiveCategorySelection=['Popular'];
  fiveView.innerHTML=`<div class="eyebrow">5 SECONDS RULE</div><h1>${say('چالش ۵ ثانیه','5-Second Challenge')}</h1><p>${say('سؤال را بخوان، سپس شروع را بزن؛ شمارش معکوس همان زمان پاسخ است.','Read the question, then press start. The countdown is your answer time.')}</p>
  <div class="field"><label for="fiveCount">${say('تعداد بازیکنان','Players')}</label><input id="fiveCount" type="number" min="2" max="20" value="${Math.max(2,sharedPlayerCount,sharedPlayers.length)}"></div><div class="five-add-player"><input id="fivePlayerInput" type="text" autocomplete="off" placeholder="${say('نام بازیکن','Player name')}" aria-label="${say('نام بازیکن','Player name')}"><button type="button" class="btn" id="fiveAdd" aria-label="${say('افزودن بازیکن','Add player')}">＋</button></div><div id="fivePlayerList" class="five-player-list"></div><p class="muted">${say('نام اختیاری است؛ جای خالی با نام پیش‌فرض پر می‌شود.','Names are optional; empty places get default names.')}</p>
- <div class="field secret-rule-field"><label class="secret-rule-option" for="fiveSpecial"><span class="secret-rule-icon">✦</span><span class="secret-rule-copy"><strong>${say('سؤال‌های ویژه','Special questions')}</strong></span><span class="secret-switch"><input id="fiveSpecial" type="checkbox"><i></i></span></label></div>
- <div class="grid"><div class="field"><label for="fiveRounds">${say('تعداد دور','Rounds per player')}</label><input id="fiveRounds" type="number" min="1" max="20" value="3"></div><div class="field"><label for="fiveCategory">${tr('categoryLabel')}</label><select id="fiveCategory"></select></div></div>
+  <div class="field"><label for="fiveRounds">${say('تعداد دور','Rounds per player')}</label><input id="fiveRounds" type="number" min="1" max="20" value="3"></div>
+  <fieldset class="five-category-field" dir="rtl"><legend dir="auto">${say('دسته‌های سؤال','Question categories')}</legend>
+   <div id="fiveCategories" class="five-category-options" dir="ltr" lang="en">${fiveCategoryChoices(fiveCategorySelection)}</div>
+  </fieldset>
  <div class="actions"><button class="btn primary" id="fiveStart">${tr('start')}</button><button class="btn" id="fiveAdmin">${say('مدیریت سؤال‌ها','Manage questions')}</button></div><div class="actions"><button class="btn ghost" id="fiveResetQuestions">${say('ریست سؤال‌ها','Reset questions')}</button></div><div class="status" id="fiveStatus"></div>`;
  let names=sharedPlayers.filter(Boolean); const list=$('fivePlayerList'),nameInput=$('fivePlayerInput');
  function renderPlayers(){list.replaceChildren();names.forEach((name,i)=>{const chip=document.createElement('span');chip.className='five-player-chip';const text=document.createElement('span');text.textContent=name;const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label',say('حذف ','Remove ')+name);remove.onclick=()=>{names.splice(i,1);sharedPlayers=names.slice();sharedPlayerCount=Math.max(2,Number($('fiveCount').value)-1,names.length);$('fiveCount').value=sharedPlayerCount;spyNamesField.value=names.join('\n');renderPlayers();};chip.append(text,remove);list.append(chip);});}
  $('fiveCount').onchange=()=>{const count=Math.max(2,Math.min(20,Number($('fiveCount').value)||2));$('fiveCount').value=count;sharedPlayerCount=count;if(names.length>count){names.length=count;sharedPlayers=names.slice();spyNamesField.value=names.join('\n');renderPlayers();}};numericStepper($('fiveCount'));numericStepper($('fiveRounds'));renderPlayers();
  function addPlayer(){const name=nameInput.value.trim();if(!name){nameInput.focus();return;}if(names.length>=20)return;names.push(name);sharedPlayers=names.slice();spyNamesField.value=names.join('\n');sharedPlayerCount=Math.max(Number($('fiveCount').value)||2,names.length);$('fiveCount').value=sharedPlayerCount;nameInput.value='';renderPlayers();nameInput.focus();}
  $('fiveAdd').onclick=addPlayer;nameInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addPlayer();}};
- const updateCats=()=>{const current=$('fiveCategory').value;const cats=Object.keys(fiveBank).filter(k=>$('fiveSpecial').checked||!fiveSpecialCategory(k));$('fiveCategory').innerHTML='<option value="__all__">'+tr('allCategories')+'</option>'+cats.map(k=>'<option value="'+escapeHtml(k)+'">'+escapeHtml(fiveText(k))+'</option>').join('');if(cats.includes(current))$('fiveCategory').value=current;};$('fiveSpecial').onchange=updateCats;updateCats();
+  const categoryOptions=$('fiveCategories');
+  categoryOptions.onchange=()=>{fiveCategorySelection=checkedFiveCategories(categoryOptions)};
  $('fiveResetQuestions').onclick=()=>{if(confirm(say('سؤال‌های دیده‌شده بازنشانی شوند؟','Reset seen questions?'))){fiveUsedQuestions.clear();$('fiveStatus').textContent=say('سؤال‌ها بازنشانی شدند.','Seen questions reset.');}};
  $('fiveAdmin').onclick=openFiveAdmin;
- $('fiveStart').onclick=()=>{const count=Number($('fiveCount').value),rounds=Number($('fiveRounds').value),cat=$('fiveCategory').value,special=$('fiveSpecial').checked;const pool=[...new Set(Object.entries(fiveBank).filter(([k])=>(special||!fiveSpecialCategory(k))&&(cat==='__all__'||cat===k)).flatMap(([,qs])=>qs))];if(!Number.isInteger(count)||count<2||count>20||!Number.isInteger(rounds)||rounds<1||rounds>20||!pool.length){$('fiveStatus').textContent=say('تعداد بازیکنان، دورها و بانک سؤال را بررسی کنید.','Check players, rounds and question bank.');return;}sharedPlayers=names.slice(0,count).map(n=>n.trim()).filter(Boolean);sharedPlayerCount=count;syncSpyNames();const gameNames=ClonyRules.defaultPlayers(sharedPlayers,count,i=>say(`بازیکن شماره ${i+1}`,`Player ${i+1}`));fiveGame={names:gameNames,rounds,seconds:fiveTiming[special?'special':'normal'],scores:gameNames.map(()=>0),turn:0,pool,order:[],skipLeft:1,finished:false};fiveTurn();};
+  $('fiveStart').onclick=()=>{
+   const count=Number($('fiveCount').value),rounds=Number($('fiveRounds').value);
+   const pool=fiveQuestionPool(fiveCategorySelection);
+   if(!pool.length){
+    $('fiveStatus').textContent=say('حداقل یک دستهٔ سؤال انتخاب کن.','Select at least one question category.');
+    return;
+   }
+   if(!Number.isInteger(count)||count<2||count>20||!Number.isInteger(rounds)||rounds<1||rounds>20){
+    $('fiveStatus').textContent=say('تعداد بازیکنان و دورها رو بررسی کن.','Check the player and round counts.');
+    return;
+   }
+   sharedPlayers=names.slice(0,count).map(n=>n.trim()).filter(Boolean);
+   sharedPlayerCount=count;
+   syncSpyNames();
+   const gameNames=ClonyRules.defaultPlayers(sharedPlayers,count,i=>say(`بازیکن شماره ${i+1}`,`Player ${i+1}`));
+   fiveGame={names:gameNames,rounds,scores:gameNames.map(()=>0),turn:0,pool,order:[],skipLeft:1,finished:false};
+   fiveTurn();
+  };
 }
 function fiveTurn(replacement=false){
  clearInterval(fiveTick);const g=fiveGame;if(!g||g.finished)return;if(g.turn>=g.names.length*g.rounds){fiveResults();return;}
@@ -107,11 +196,17 @@ function fiveTurn(replacement=false){
  const position=g.turn%g.names.length,player=g.order[position],fullScoring=safeStorageGet('clony_five_full_scoring')!=='false';
  const nextPlayer=ClonyRules.nextPlayer(g);
  if(!replacement)g.skipLeft=1;
- const available=g.pool.filter(q=>!fiveUsedQuestions.has(q));if(!available.length){fiveView.innerHTML=`<h1>${say('سؤال تازه‌ای باقی نمانده','No unseen questions remain')}</h1><p>${say('برای ادامه می‌توانید سؤال‌ها را بازنشانی کنید یا به تنظیمات برگردید.','Reset seen questions to continue, or return to setup.')}</p><div class="actions"><button id="fiveExhaustReset" class="btn primary">${say('بازنشانی سؤال‌ها','Reset questions')}</button><button id="fiveExhaustBack" class="btn">${say('تنظیمات','Setup')}</button></div>`;$('fiveExhaustReset').onclick=()=>{fiveUsedQuestions.clear();fiveTurn(replacement)};$('fiveExhaustBack').onclick=()=>{g.finished=true;fiveSetup()};return;}
+ const available=g.pool.filter(q=>!fiveUsedQuestions.has(q));if(!available.length){fiveView.innerHTML=`<h1>${say('سؤال تازه‌ای باقی نمانده','No unseen questions remain')}</h1><p>${say('برای ادامه می‌توانید سؤال‌ها را بازنشانی کنید یا به تنظیمات برگردید.','Reset seen questions to continue, or return to setup.')}</p><div class="actions"><button id="fiveExhaustReset" class="btn primary">${say('بازنشانی سؤال‌ها','Reset questions')}</button><button id="fiveExhaustCategories" class="btn">${say('دسته‌های سؤال','Question categories')}</button><button id="fiveExhaustBack" class="btn">${say('تنظیمات','Setup')}</button></div>`;$('fiveExhaustReset').onclick=()=>{fiveUsedQuestions.clear();fiveTurn(replacement)};$('fiveExhaustCategories').onclick=()=>openFiveCategories(()=>fiveTurn(replacement));$('fiveExhaustBack').onclick=()=>{g.finished=true;fiveSetup()};return;}
  g.question=available[Math.floor(Math.random()*available.length)];fiveUsedQuestions.add(g.question);g.answered=false;
- fiveView.innerHTML=`<div class="five-stage"><div class="five-stage-top" aria-label="${say('وضعیت بازی','Game progress')}"><span class="five-round-pill">${say(`دور ${formatFiveSeconds(Math.floor(g.turn/g.names.length)+1)} از ${formatFiveSeconds(g.rounds)}`,`Round ${formatFiveSeconds(Math.floor(g.turn/g.names.length)+1)} of ${formatFiveSeconds(g.rounds)}`)}</span></div><div class="five-player-intro"><h1>${escapeHtml(g.names[player])}</h1></div><div id="fiveCard" class="five-question" tabindex="0" role="button" aria-label="${say('شروع شمارش با ضربه روی سؤال','Start countdown by tapping the question')}" style="font-size:${fiveQuestionFontSize(safeStorageGet('clony_five_font'))}">${escapeHtml(fiveText(g.question))}</div><div id="fiveRing" class="five-clock" aria-live="polite"><span id="fiveTime">✦</span></div><button class="btn primary five-go" id="fiveGo">${say('شروع شمارش','Start countdown')}</button>${nextPlayer===null?'':`<div class="five-next-player"><span class="five-next-icon" aria-hidden="true">✦</span><span class="five-next-label">${say('نفر بعدی','Up next')}</span><strong>${escapeHtml(g.names[nextPlayer])}</strong></div>`}<div class="actions five-scoring ${fullScoring?'':'five-scoring-simple'}"><button class="btn primary" id="fiveCorrect" disabled>${fullScoring?'✓ +1':'✓'}</button><button class="btn" id="fiveHalf" disabled>${fullScoring?'½ +0.5':say('سگ خورد','Close enough!')}</button><button class="btn" id="fiveWrong" disabled>${fullScoring?'✕ −1':'✕'}</button>${fullScoring?'<button class="btn" id="fiveNeutral" disabled>0</button>':''}</div><div class="actions"><button class="btn ghost" id="fiveSkip" ${g.skipLeft?'':'disabled'}>${say('سؤال بعدی','Next question')} −۰٫۵ (${g.skipLeft})</button><button class="btn ghost" id="fiveEnd">${say('پایان بازی','End game')}</button></div><div id="fiveNote" class="muted"></div></div>`;
- let started=false,paused=false,remaining=g.seconds*1000,end=0,previous=-1;const clock=$('fiveTime'),go=$('fiveGo'),stage=fiveView.querySelector('.five-stage');
- function tick(){if(!fiveGame||fiveGame!==g||!$('fiveTime')){clearInterval(fiveTick);return;}remaining=ClonyRules.remainingTime(end,performance.now());const n=Math.ceil(remaining/1000);if(n!==previous){previous=n;clock.textContent=n;clock.classList.remove('five-pulse');void clock.offsetWidth;clock.classList.add('five-pulse');}$('fiveRing').style.setProperty('--remaining',`${remaining/(g.seconds*10)}%`);if(!remaining){clearInterval(fiveTick);stage.classList.remove('is-running','is-paused');stage.classList.add('is-finished');go.textContent=say('زمان تمام شد','Time is up');go.disabled=true;for(const id of ['fiveCorrect','fiveWrong','fiveHalf','fiveNeutral'])if($(id))$(id).disabled=false;}}
+ const category=fiveCategorySelection.find(key=>fiveBank[key].includes(g.question));
+ const seconds=fiveTiming[fiveSpecialCategory(category)?'special':'normal'];
+ fiveView.innerHTML=`<div class="five-stage"><div class="five-stage-top" aria-label="${say('وضعیت بازی','Game progress')}"><span class="five-round-pill">${say(`دور ${formatFiveSeconds(Math.floor(g.turn/g.names.length)+1)} از ${formatFiveSeconds(g.rounds)}`,`Round ${formatFiveSeconds(Math.floor(g.turn/g.names.length)+1)} of ${formatFiveSeconds(g.rounds)}`)}</span><button class="btn ghost five-category-button" id="fiveChangeCategories" type="button" aria-haspopup="dialog">${say('دسته‌های سؤال','Question categories')}</button></div><div class="five-player-intro"><h1>${escapeHtml(g.names[player])}</h1></div><div id="fiveCard" class="five-question" tabindex="0" role="button" aria-label="${say('شروع شمارش با ضربه روی سؤال','Start countdown by tapping the question')}" style="font-size:${fiveQuestionFontSize(safeStorageGet('clony_five_font'))}">${escapeHtml(fiveText(g.question))}</div><div id="fiveRing" class="five-clock" aria-live="polite"><span id="fiveTime">✦</span></div><button class="btn primary five-go" id="fiveGo">${say('شروع شمارش','Start countdown')}</button>${nextPlayer===null?'':`<div class="five-next-player"><span class="five-next-icon" aria-hidden="true">✦</span><span class="five-next-label">${say('نفر بعدی','Up next')}</span><strong>${escapeHtml(g.names[nextPlayer])}</strong></div>`}<div class="actions five-scoring ${fullScoring?'':'five-scoring-simple'}"><button class="btn primary" id="fiveCorrect" disabled>${fullScoring?'✓ +1':'✓'}</button><button class="btn" id="fiveHalf" disabled>${fullScoring?'½ +0.5':say('سگ خورد','Close enough!')}</button><button class="btn" id="fiveWrong" disabled>${fullScoring?'✕ −1':'✕'}</button>${fullScoring?'<button class="btn" id="fiveNeutral" disabled>0</button>':''}</div><div class="actions"><button class="btn ghost" id="fiveSkip" ${g.skipLeft?'':'disabled'}>${say('سؤال بعدی','Next question')} −۰٫۵ (${g.skipLeft})</button><button class="btn ghost" id="fiveEnd">${say('پایان بازی','End game')}</button></div><div id="fiveNote" class="muted"></div></div>`;
+  $('fiveChangeCategories').onclick=()=>{
+   if(stage.classList.contains('is-running'))pause();
+   openFiveCategories();
+  };
+  let started=false,paused=false,remaining=seconds*1000,end=0,previous=-1;const clock=$('fiveTime'),go=$('fiveGo'),stage=fiveView.querySelector('.five-stage');
+ function tick(){if(!fiveGame||fiveGame!==g||!$('fiveTime')){clearInterval(fiveTick);return;}remaining=ClonyRules.remainingTime(end,performance.now());const n=Math.ceil(remaining/1000);if(n!==previous){previous=n;clock.textContent=n;clock.classList.remove('five-pulse');void clock.offsetWidth;clock.classList.add('five-pulse');}$('fiveRing').style.setProperty('--remaining',`${remaining/(seconds*10)}%`);if(!remaining){clearInterval(fiveTick);stage.classList.remove('is-running','is-paused');stage.classList.add('is-finished');go.textContent=say('زمان تمام شد','Time is up');go.disabled=true;for(const id of ['fiveCorrect','fiveWrong','fiveHalf','fiveNeutral'])if($(id))$(id).disabled=false;}}
  function begin(){if(started)return;started=true;$('fiveSkip').disabled=true;resume();}
  function resume(){paused=false;stage.classList.remove('is-paused');stage.classList.add('is-running');$('fiveNote').textContent='';go.textContent=say('توقف','Pause');end=performance.now()+remaining;tick();if(remaining>0)fiveTick=setInterval(tick,40);}
  function pause(){remaining=ClonyRules.remainingTime(end,performance.now());if(!remaining){tick();return;}clearInterval(fiveTick);paused=true;stage.classList.remove('is-running');stage.classList.add('is-paused');go.textContent=say('ادامه','Resume');const amount=new Intl.NumberFormat(lang,{maximumFractionDigits:1}).format(Math.ceil(remaining/100)/10);$('fiveNote').textContent=say(`${amount} ثانیه باقی مانده`,`${amount} seconds remaining`);}
@@ -126,9 +221,18 @@ $('backToGameBtn').onclick=()=>{if(gameMode==='five'){fiveBank=bank;fiveUrl=$('r
 const originalAdmin=$('adminAccessBtn').onclick;
 $('adminAccessBtn').onclick=()=>gameMode==='five'?openFiveAdmin():originalAdmin();
 $('fiveModeBtn').onclick=()=>{if((game||fiveGame&&fiveGame.turn<fiveGame.names.length*fiveGame.rounds)&&!confirm(say('بازی جاری پایان یابد و حالت عوض شود؟','End the current game and switch modes?')))return;clearInterval(cardTicker);clearInterval(fiveTick);stopGameTimer();game=null;if(gameMode==='spy'){spyBank=bank;spyUrl=$('rentryUrl').value;gameMode='five';bank=fiveBank;$('rentryUrl').value=fiveUrl;$('fiveModeBtn').textContent='SPY';fiveSetup()}else{if(adminWorking)fiveBank=bank;gameMode='spy';bank=spyBank;$('rentryUrl').value=spyUrl;fiveGame=null;$('fiveModeBtn').textContent='5SR';showView('setupView');renderBank()}};
-$('resetBankBtn').onclick=()=>{if(!confirm(tr('resetConfirm')))return;bank=gameMode==='five'?structuredClone(fiveSample):parseBank(sample);saveBank();renderBank()};
+function syncFiveBankResetLabel(){
+ $('resetBankBtn').textContent=gameMode==='five'?say('بازگشت به سؤال‌های پیش‌فرض','Restore default questions'):tr('resetBank');
+}
+$('resetBankBtn').onclick=()=>{
+ const restoringFive=gameMode==='five';
+ if(!confirm(restoringFive?say('بانک فعلی با سؤال‌های پیش‌فرض جایگزین بشه؟','Replace the current bank with the default questions?'):tr('resetConfirm')))return;
+ bank=restoringFive?structuredClone(fiveSample):parseBank(sample);
+ saveBank();
+ renderBank();
+};
 const originalLanguage=applyLanguage;
-applyLanguage=function(){originalLanguage();if(gameMode==='five'&&adminWorking)renderFiveTiming();if(gameMode==='five'&&!fiveGame&&!adminWorking&&!fiveView.classList.contains('hidden'))fiveSetup();if(gameMode==='spy'&&game)syncRoleButton()};
+applyLanguage=function(){originalLanguage();if(gameMode==='five'&&adminWorking){renderFiveTiming();syncFiveBankResetLabel();}if(gameMode==='five'&&!fiveGame&&!adminWorking&&!fiveView.classList.contains('hidden'))fiveSetup();if(gameMode==='spy'&&game)syncRoleButton()};
 $('secretRuleEnabled').checked=false;
 applyLanguage();
 
@@ -147,5 +251,5 @@ const previousStart=$('startBtn').onclick;$('startBtn').onclick=()=>{lastSpyGame
 const previousLanguage=applyLanguage;applyLanguage=function(){previousLanguage();navState()};
 navState();
 
-function fiveSpecialCategory(name){return /اسپایسی|ویژه|دوستی|خجالت|اعتراف|رفتار اجتماعی|رابطه|قرار|spicy|special|friendship|confession|social|relationship|dating|embarrass/i.test(name)}
+function fiveSpecialCategory(name){return name==='Couples'||name==='Spicy'}
 function toastFive(message){$('fiveNote').textContent=message}
