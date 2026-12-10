@@ -13,7 +13,7 @@
 | Game | What you do |
 | --- | --- |
 | **SPY** | Pass the device around, reveal one private role at a time, and find the spy. |
-| **Imposter** | Answer out loud using your private card, then compare answers and find who got a different situation. |
+| **Odd One Out** | Answer out loud using your private card, then compare answers and find who got a different situation. |
 | **UNO+** | Draw a black card to reveal a new challenge for your round. |
 | **Charades** | Act out a word, race the clock, and score with your team. |
 | **5 Seconds** | Read the question, tap start, and answer before the timer runs out. |
@@ -28,7 +28,7 @@
 
 Clony adapts to phones, tablets, and computers. Switch between Persian and English, choose light, dark, or device appearance, and adjust text size from Settings. The game assets and fonts ship with the app. In the 5 Seconds game settings, set separate timers for normal and special questions. In UNO+ settings, choose the font and size for card text.
 
-Open the gear icon in Imposter to load a Rentry link or import a TXT or JSON bank. The [editable sample bank](imposter-questions.txt) uses category headings and one `Question | First situation | Second situation` row per question.
+Open the gear icon in Odd One Out to load a Rentry link or import a TXT or JSON bank. The [editable sample bank](odd-one-out-questions.txt) uses category headings and one `Question | First situation | Second situation` row per question.
 
 ## Install on your device
 

@@ -1,4 +1,5 @@
 const imposter = (() => {
+  const name = 'Odd One Out';
   const logo = './assets/imposter-logo.png';
   const view = document.createElement('section');
   view.id = 'imposterView';
@@ -8,7 +9,7 @@ const imposter = (() => {
   const bankKey = 'clony_imposter_bank_v1';
   const urlKey = 'clony_imposter_url';
   let questionBank = loadBank();
-  let databaseUrl = safeStorageGet(urlKey) || '';
+  let databaseUrl = safeStorageGet(urlKey) || 'https://rentry.co/odd_one_out';
   let adminOpen = false;
   let category = '__all__';
   let timerMinutes = 0;
@@ -37,7 +38,15 @@ const imposter = (() => {
   function loadBank() {
     try {
       const saved = JSON.parse(safeStorageGet(bankKey));
-      if (isBank(saved)) return saved;
+      if (isBank(saved)) {
+        // The original built-in deck consisted of these first four categories.
+        const previousDefault = Object.entries(clonyImposterQuestions).slice(0,4);
+        const isPreviousDefault = Object.keys(saved).length === previousDefault.length &&
+          previousDefault.every(([key,rows]) =>
+            saved[key]?.length === rows.length && rows.every((row,i)=>saved[key][i]===row)
+          );
+        if (!isPreviousDefault) return saved;
+      }
     } catch {}
     return structuredClone(clonyImposterQuestions);
   }
@@ -69,7 +78,7 @@ const imposter = (() => {
   };
 
   function localizeAdmin() {
-    document.querySelector('[data-i18n="wordBankTitle"]').textContent = say('مدیریت سؤال‌های Imposter','Imposter question bank');
+    document.querySelector('[data-i18n="wordBankTitle"]').textContent = say(`مدیریت سؤال‌های ${name}`,`${name} question bank`);
     document.querySelector('[data-i18n="wordBankIntro"]').textContent = say(
       'لینک بانک Rentry رو وارد کن یا فایل TXT و JSON رو بذار. زیر هر [دسته]، سؤال‌ها رو با فرمت «سؤال | موقعیت اول | موقعیت دوم» بنویس.',
       'Load your Rentry bank or import TXT or JSON. Under each [category], use “Question | First situation | Second situation”.'
@@ -114,7 +123,7 @@ const imposter = (() => {
     const file = new Blob([JSON.stringify({format:'imposter-question-bank',version:1,categories:questionBank},null,2)],{type:'application/json'});
     const link = document.createElement('a');
     link.href = URL.createObjectURL(file);
-    link.download = 'imposter-questions.json';
+    link.download = 'odd-one-out-questions.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href),1500);
   };
@@ -125,7 +134,7 @@ const imposter = (() => {
       <div class="eyebrow">${tr('setupEyebrow')}</div>
       <div class="imposter-heading">
         <img src="${logo}" alt="">
-        <h1>Imposter</h1>
+        <h1 dir="ltr">${name}</h1>
       </div>
       <p>${say(
         'هر نفر کارت خودش رو می‌بینه و جوابش رو بلند می‌گه. به یکی‌تون یه موقعیت متفاوت می‌رسه. بعد از آخرین جواب، سؤالِ جمع رو ببینین و حدس بزنین جواب کی از همه عجیب‌تر بود.',
@@ -236,8 +245,8 @@ const imposter = (() => {
             <div class="card-sub">${tap}</div>
           </div>
           <div class="card-face back imposter-card-face" aria-hidden="true">
-            <div class="card-title" id="imposterTopic"></div>
-            <div class="card-sub" id="imposterQuestion"></div>
+            <div class="card-title" id="imposterQuestion"></div>
+            <div class="card-sub" id="imposterTopic"></div>
           </div>
         </div>
       </div>
@@ -313,7 +322,7 @@ const imposter = (() => {
           'جواب‌ها رو مرور کنین. هرکی جوابش مشکوک بود، قبل از لو رفتن کارت‌ها از جوابش دفاع کنه!',
           'Compare your answers. Whoever sounds suspicious gets a chance to defend their answer before the reveal!'
         )}</p>
-          <div class="actions"><button type="button" class="btn primary" id="imposterReveal">${say('Imposter رو نشون بده','Reveal Imposter')}</button></div>`}`;
+          <div class="actions"><button type="button" class="btn primary" id="imposterReveal">${say('بازیکن متفاوت رو نشون بده','Reveal the odd one out')}</button></div>`}`;
     if (revealed) {
       $('imposterAgain').onclick = () => startRound(round.names);
       $('imposterPlayers').onclick = () => { round = null; open(); };
@@ -350,6 +359,7 @@ const imposter = (() => {
 
   return {
     view,
+    name,
     logo,
     open,
     openAdmin,

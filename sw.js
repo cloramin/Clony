@@ -1,4 +1,4 @@
-const CACHE = 'clony-v4-0-35-release';
+const CACHE = 'clony-v4-0-37-release';
 const SHELL = [
   "./",
   "./index.html",

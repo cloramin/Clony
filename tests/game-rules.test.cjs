@@ -115,7 +115,7 @@ test('five-second setup uses the four built-in categories when a legacy bank is 
   assert.equal(context.validateBankImport(legacy),true);
 });
 
-test('five-second turn starts, pauses, resumes and records a score through its handlers', () => {
+test('five-second turn can score while paused and swap an active question for half a point', () => {
   const source=fs.readFileSync(path.join(__dirname,'..','assets','upgrade.js'),'utf8');
   const begin=source.indexOf('function fiveTurn(replacement=false){');
   const end=source.indexOf('\nfunction fiveResults()',begin);
@@ -136,9 +136,9 @@ test('five-second turn starts, pauses, resumes and records a score through its h
   }};
   const game={names:['A','B'],rounds:1,turn:0,order:[],scores:[0,0],pool:['one'],skipLeft:1};
   const context={fiveGame:game,fiveTick:null,fiveView:view,fiveUsedQuestions:new Set(),ClonyRules:rules,
-    fiveBank:{Popular:['one'],Spicy:['two']},fiveCategorySelection:['Popular'],fiveTiming:{normal:5,special:7},
+    fiveBank:{Popular:['one'],Spicy:['two','three']},fiveCategorySelection:['Popular'],fiveTiming:{normal:5,special:7},
     fiveSpecialCategory:name=>name==='Spicy',
-    openFiveCategories(){context.fiveCategorySelection=['Spicy'];game.pool=['two'];},
+    openFiveCategories(){context.fiveCategorySelection=['Spicy'];game.pool=['two','three'];},
     performance:{now:()=>now}, setInterval:fn=>{interval=fn;return ++timerId},clearInterval:()=>{interval=null},
     $:id=>elements[id]||null,say:(fa,en)=>en,lang:'en',safeStorageGet:()=>null,
     fiveQuestionFontSize:()=> '20px',fiveText:q=>q,escapeHtml:x=>x,formatFiveSeconds:n=>String(n),
@@ -146,12 +146,31 @@ test('five-second turn starts, pauses, resumes and records a score through its h
   vm.createContext(context);vm.runInContext(source.slice(begin,end),context);context.fiveTurn();
   assert.equal(elements.fiveCorrect.disabled,true);
   elements.fiveGo.onclick();assert.equal(elements.fiveGo.textContent,'Pause');
+  assert.equal(elements.fiveSkip.disabled,false);
   now=1200;interval();elements.fiveChangeCategories.onclick();assert.equal(elements.fiveGo.textContent,'Resume');
   assert.equal(game.question,'one');
+  assert.equal(elements.fiveCorrect.disabled,false);
+  assert.equal(elements.fiveSkip.disabled,false);
   assert.match(elements.fiveNote.textContent,/3\.8 seconds remaining/);
   now=20000;elements.fiveGo.onclick();assert.equal(elements.fiveGo.textContent,'Pause');
   now=23000;interval();assert.equal(elements.fiveCorrect.disabled,true);
   now=23800;interval();assert.equal(elements.fiveCorrect.disabled,false);
+  assert.equal(elements.fiveSkip.disabled,true);
   const current=game.order[0];elements.fiveCorrect.onclick();assert.equal(game.scores[current],1);assert.equal(game.turn,1);
-  assert.equal(game.question,'two');elements.fiveGo.onclick();assert.equal(elements.fiveTime.textContent,7);
+  const second=game.order[1],question=game.question;
+  assert.ok(['two','three'].includes(question));
+  elements.fiveGo.onclick();assert.equal(elements.fiveTime.textContent,7);
+  elements.fiveSkip.onclick();
+  assert.notEqual(game.question,question);
+  assert.equal(interval,null);
+  assert.equal(game.turn,1);
+  assert.equal(game.scores[second],-.5);
+  assert.equal(elements.fiveSkip.disabled,true);
+  assert.equal(elements.fiveCorrect.disabled,true);
+  elements.fiveGo.onclick();assert.equal(elements.fiveTime.textContent,7);
+  now+=500;elements.fiveGo.onclick();
+  assert.equal(elements.fiveCorrect.disabled,false);
+  elements.fiveCorrect.onclick();
+  assert.equal(game.scores[second],.5);
+  assert.equal(game.finished,true);
 });

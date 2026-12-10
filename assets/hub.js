@@ -42,7 +42,7 @@ const bankMore=document.querySelector('.bank-more');
 const rentryField=$('rentryUrl').closest('.field');
 const rentryActions=$('readRentryBtn').closest('.actions');
 const bankMoreSummary=bankMore.querySelector('summary span');
-const hubShowView=showView;showView=function(id){if(id==='adminView'){bankMore.open=false;bankMore.before(rentryField,rentryActions,$('bankStatus'));}hub.classList.toggle('hidden',id!=='gameHub');settingsView.classList.toggle('hidden',id!=='settingsView');unoView.classList.toggle('hidden',id!=='unoView');wheelView.classList.toggle('hidden',id!=='wheelView');rollBitView.classList.toggle('hidden',id!=='rollBitView');imposter.view.classList.toggle('hidden',id!==imposter.view.id);$('rollBitSettingsBtn').classList.toggle('hidden',id!=='rollBitView');hubShowView(id);const brand=document.querySelector('header .brand strong');brand.textContent=id==='unoView'?'UNO+':id==='wheelView'?'Spin the Wheel':id==='rollBitView'?'RollBit':id===imposter.view.id?'Imposter':'Clony';brand.dir='ltr';$('fiveModeBtn').classList.add('hidden');pantButton.classList.add('hidden');home.classList.toggle('hidden',id==='gameHub');if(id==='gameHub'||id===imposter.view.id&&imposter.setupVisible())$('adminAccessBtn').classList.remove('hidden');};
+const hubShowView=showView;showView=function(id){if(id==='adminView'){bankMore.open=false;bankMore.before(rentryField,rentryActions,$('bankStatus'));}hub.classList.toggle('hidden',id!=='gameHub');settingsView.classList.toggle('hidden',id!=='settingsView');unoView.classList.toggle('hidden',id!=='unoView');wheelView.classList.toggle('hidden',id!=='wheelView');rollBitView.classList.toggle('hidden',id!=='rollBitView');imposter.view.classList.toggle('hidden',id!==imposter.view.id);$('rollBitSettingsBtn').classList.toggle('hidden',id!=='rollBitView');hubShowView(id);const brand=document.querySelector('header .brand strong');brand.textContent=id==='unoView'?'UNO+':id==='wheelView'?'Spin the Wheel':id==='rollBitView'?'RollBit':id===imposter.view.id?imposter.name:'Clony';brand.dir='ltr';$('fiveModeBtn').classList.add('hidden');pantButton.classList.add('hidden');home.classList.toggle('hidden',id==='gameHub');if(id==='gameHub'||id===imposter.view.id&&imposter.setupVisible())$('adminAccessBtn').classList.remove('hidden');};
 function renderHub(){
   settingsTitle.textContent=say('تنظیمات','Settings');
   bankMoreSummary.textContent=say('نمایش بیشتر · مدیریت بانک','Show more · manage bank');
@@ -52,7 +52,7 @@ function renderHub(){
   hub.replaceChildren(grid);
   const items=[
     ['spy','SPY','./assets/spy-logo.png'],
-    ['imposter','Imposter',imposter.logo],
+    ['imposter',imposter.name,imposter.logo],
     ['uno','UNO+','./assets/uno-logo.png'],
     ['pant',say('پانتومیم','Charades'),'./assets/ptm-logo.png'],
     ['five',say('۵ ثانیه','5 Seconds'),'./assets/five-logo.png'],
